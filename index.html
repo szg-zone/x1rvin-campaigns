@@ -1,0 +1,2723 @@
+﻿<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campaigns &middot; Sharvin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #eae7e0;
+      --surface: #dedad1;
+      --surface-elev: rgba(234, 231, 224, 0.84);
+      --ink: #0d0d11;
+      --muted: rgba(13, 13, 17, 0.56);
+      --subtle: rgba(13, 13, 17, 0.36);
+      --line: rgba(13, 13, 17, 0.14);
+      --line-strong: rgba(13, 13, 17, 0.34);
+      --orange: #ff4d00;
+      --campaign-accent: #ff4d00;
+      --ghost-color: rgba(13, 13, 17, 0.11);
+      --ghost-mix: 34%;
+      --shadow: 0 28px 80px rgba(13, 13, 17, 0.16);
+      --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+      --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --split: 50%;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0d0d11;
+      --surface: #16161d;
+      --surface-elev: rgba(13, 13, 17, 0.84);
+      --ink: #f3f0ea;
+      --muted: rgba(243, 240, 234, 0.58);
+      --subtle: rgba(243, 240, 234, 0.34);
+      --line: rgba(243, 240, 234, 0.14);
+      --line-strong: rgba(243, 240, 234, 0.38);
+      --ghost-color: rgba(243, 240, 234, 0.11);
+      --ghost-mix: 44%;
+      --shadow: 0 32px 90px rgba(0, 0, 0, 0.56);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s cubic-bezier(.16, 1, .3, 1), color 0.35s ease;
+    }
+
+    body[data-mode="stage"],
+    body[data-mode="compare"] {
+      height: 100svh;
+      overflow: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    button:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible {
+      outline: 2px solid var(--orange);
+      outline-offset: 2px;
+    }
+
+    /* Subtle campaign hue atmosphere */
+    .ambient-wash {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(62vw 58vh at 50% 48%, color-mix(in srgb, var(--campaign-accent) 18%, transparent), transparent 72%),
+        radial-gradient(36vw 32vh at 86% 18%, color-mix(in srgb, var(--campaign-accent) 8%, transparent), transparent 70%);
+      opacity: 0.72;
+      transition: background 0.7s ease, opacity 0.45s ease;
+    }
+    html[data-theme="dark"] .ambient-wash { opacity: 0.92; }
+    body[data-mode="wall"] .ambient-wash { opacity: 0.25; }
+    body[data-mode="compare"] .ambient-wash { opacity: 0; }
+
+    /* Minimal floating topbar matching graphic-design.html */
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 1.75rem;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .brand-mark {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: -0.02em;
+      transition: color 0.18s ease;
+    }
+    .brand-mark:hover { color: var(--orange); }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .top-actions button, .top-actions a {
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: color 0.18s ease;
+    }
+    .top-actions button:hover, .top-actions a:hover { color: var(--ink); }
+
+    /* Mode views */
+    .view {
+      position: relative;
+      z-index: 5;
+      display: none;
+    }
+    .view.active { display: block; }
+
+    /* ============================================================
+       MODE 1: STAGE — Monumental Kinetic Campaign Stage
+       ============================================================ */
+    .stage-view.active {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+      padding: 4.1rem clamp(1rem, 3.2vw, 2.5rem) 5.5rem;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Giant monumental background SplitText headline */
+    .bg-headline-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 2vw;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-headline {
+      width: 100%;
+      text-align: center;
+      font-family: var(--display);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.048em;
+      line-height: 0.82;
+      font-size: clamp(3.6rem, 12.2vw, 13rem);
+      color: color-mix(in srgb, var(--campaign-accent) var(--ghost-mix), var(--ghost-color));
+      user-select: none;
+      will-change: transform, opacity;
+      transition: color 0.7s ease;
+      text-wrap: balance;
+    }
+    .bg-headline .split-word {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: top;
+      padding: 0.04em 0;
+    }
+    .bg-headline .split-char {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+
+    /* Floating aspect-ratio bracket control bar */
+    .ratio-bar {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+      flex-shrink: 0;
+    }
+    .ratio-chip {
+      position: relative;
+      min-height: 30px;
+      padding: 0 0.68rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid transparent;
+      transition: color 0.18s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .ratio-chip:hover { color: var(--ink); border-color: var(--line); }
+    .ratio-chip.active {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+    }
+    .ratio-chip.active::before,
+    .ratio-chip.active::after {
+      content: "";
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-color: var(--orange);
+      border-style: solid;
+    }
+    .ratio-chip.active::before { top: -1px; left: -1px; border-width: 1.5px 0 0 1.5px; }
+    .ratio-chip.active::after { bottom: -1px; right: -1px; border-width: 0 1.5px 1.5px 0; }
+
+    /* Focal stage center */
+    .stage-arena {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: pan-y;
+    }
+
+    .stage-frame-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      /* Dynamic width & height set by JS */
+    }
+
+    /* Hairline architectural crop brackets outside the focal poster */
+    .crop-bracket {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+      z-index: 18;
+      border-color: var(--line-strong);
+      border-style: solid;
+      transition: border-color 0.28s ease, transform 0.28s cubic-bezier(.16, 1, .3, 1);
+    }
+    .crop-tl { top: -10px; left: -10px; border-width: 1.5px 0 0 1.5px; }
+    .crop-tr { top: -10px; right: -10px; border-width: 1.5px 1.5px 0 0; }
+    .crop-bl { bottom: -10px; left: -10px; border-width: 0 0 1.5px 1.5px; }
+    .crop-br { bottom: -10px; right: -10px; border-width: 0 1.5px 1.5px 0; }
+    .stage-frame-shell.transitioning .crop-bracket { border-color: var(--orange); }
+    .stage-frame-shell.transitioning .crop-tl { transform: translate(-4px, -4px); }
+    .stage-frame-shell.transitioning .crop-tr { transform: translate(4px, -4px); }
+    .stage-frame-shell.transitioning .crop-bl { transform: translate(-4px, 4px); }
+    .stage-frame-shell.transitioning .crop-br { transform: translate(4px, 4px); }
+
+    .crop-readout {
+      position: absolute;
+      z-index: 16;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      pointer-events: none;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .crop-readout-tl { top: -24px; left: 0; }
+    .crop-readout-br { bottom: -24px; right: 0; }
+    .hue-dot {
+      width: 7px;
+      height: 7px;
+      display: inline-block;
+      background: var(--campaign-accent);
+      transition: background-color 0.5s ease;
+    }
+
+    /* Ghostly uncropped artwork bleed extending outside hairline crop boundary */
+    .crop-bleed {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      overflow: hidden;
+      -webkit-mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 36%, rgba(0, 0, 0, 0.52) 70%, transparent 100%);
+      mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, #000 36%, rgba(0, 0, 0, 0.52) 70%, transparent 100%);
+      transition: opacity 0.48s cubic-bezier(.16, 1, .3, 1);
+      will-change: opacity, width, height;
+    }
+    .crop-bleed.active { opacity: 0.16; }
+    html[data-theme="dark"] .crop-bleed.active { opacity: 0.18; }
+    .crop-bleed img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      filter: saturate(0.26) contrast(0.92);
+    }
+
+    .stage-frame {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      cursor: grab;
+      transition: box-shadow 0.35s ease;
+    }
+    .stage-frame-shell[data-cropped="true"] .stage-frame {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-strong) 82%, transparent), var(--shadow);
+    }
+    .stage-frame:active { cursor: grabbing; }
+
+    #stage-canvas {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .stage-frame.no-webgl #stage-canvas { display: none; }
+
+    /* Seamless DOM/GSAP crossfade fallback */
+    .stage-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .stage-fallback img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      will-change: opacity, transform;
+    }
+    .stage-fallback img.fb-back { z-index: 1; }
+    .stage-fallback img.fb-front { z-index: 2; opacity: 1; }
+
+    /* Subtle side edge prev/next arrow rails on wide screens */
+    .stage-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 20;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+    .stage-arrow:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+      transform: translateY(-50%) scale(1.06);
+    }
+    .stage-arrow.prev { left: 0.25rem; }
+    .stage-arrow.next { right: 0.25rem; }
+
+    /* Bottom caption + CTA rail + 15-bar progress strip */
+    .stage-footer {
+      position: relative;
+      z-index: 12;
+      flex-shrink: 0;
+      padding-top: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .stage-meta-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem 2rem;
+    }
+    .stage-info {
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .stage-idx {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--orange);
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
+    .stage-title {
+      font-family: var(--display);
+      font-size: clamp(1.08rem, 1.8vw, 1.4rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+    .stage-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.35;
+      max-width: 72ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stage-via {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--subtle);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+    .ctrl-btn {
+      min-height: 32px;
+      padding: 0 0.72rem;
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+      backdrop-filter: blur(8px);
+      transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--ink); }
+    .ctrl-btn.active {
+      border-color: var(--orange);
+      background: var(--orange);
+      color: #fff;
+    }
+    .ctrl-btn.cta {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .ctrl-btn.cta:hover {
+      border-color: var(--orange);
+      background: var(--orange);
+      color: #fff;
+    }
+    .auto-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.6;
+    }
+    .ctrl-btn.active .auto-dot {
+      opacity: 1;
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.6); opacity: 0.55; }
+    }
+
+    /* 15-bar numbered campaign progress strip */
+    .progress-strip {
+      display: grid;
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+      gap: 6px;
+      align-items: center;
+    }
+    .prog-bar {
+      position: relative;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      padding: 0;
+    }
+    .prog-track {
+      position: relative;
+      width: 100%;
+      height: 2px;
+      background: var(--line-strong);
+      overflow: hidden;
+      transition: height 0.18s ease, background-color 0.18s ease;
+    }
+    .prog-bar:hover .prog-track { height: 4px; background: var(--ink); }
+    .prog-bar.active .prog-track { height: 4px; background: color-mix(in srgb, var(--orange) 35%, var(--line)); }
+    .prog-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: var(--orange);
+      transform-origin: left center;
+    }
+    .prog-bar.active .prog-fill { width: 100%; }
+    .prog-bar::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      padding: 3px 6px;
+      background: var(--ink);
+      color: var(--bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .prog-bar:hover::after,
+    .prog-bar:focus-visible::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ============================================================
+       MODE 2: WALL — Asymmetric Editorial Contact Wall
+       ============================================================ */
+    .wall-view {
+      padding: 5.5rem clamp(1.1rem, 3.6vw, 3.2rem) 7.5rem;
+      min-height: 100svh;
+    }
+    .wall-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 2.25rem;
+    }
+    .wall-header h1 {
+      font-family: var(--display);
+      font-size: clamp(2.8rem, 7.6vw, 6.6rem);
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 0.86;
+      text-transform: uppercase;
+    }
+    .wall-header-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.4rem;
+      text-align: right;
+    }
+    .wall-count {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--orange);
+      letter-spacing: 0.08em;
+    }
+    .wall-header-meta p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      max-width: 34ch;
+      line-height: 1.45;
+    }
+
+    .wall-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: clamp(1.1rem, 2.3vw, 2.25rem) clamp(0.9rem, 1.8vw, 1.6rem);
+      align-items: start;
+    }
+
+    .wall-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      text-align: left;
+      width: 100%;
+    }
+    /* Editorial asymmetric column placement for all 15 campaigns */
+    .wall-card[data-idx="0"]  { grid-column: span 6; }
+    .wall-card[data-idx="1"]  { grid-column: span 6; margin-top: 2.4rem; }
+    .wall-card[data-idx="2"]  { grid-column: span 5; }
+    .wall-card[data-idx="3"]  { grid-column: span 4; margin-top: 1.8rem; }
+    .wall-card[data-idx="4"]  { grid-column: span 3; margin-top: 4rem; }
+    .wall-card[data-idx="5"]  { grid-column: span 3; }
+    .wall-card[data-idx="6"]  { grid-column: span 3; margin-top: 3rem; }
+    .wall-card[data-idx="7"]  { grid-column: span 6; margin-top: 0.8rem; }
+    .wall-card[data-idx="8"]  { grid-column: span 4; }
+    .wall-card[data-idx="9"]  { grid-column: span 3; margin-top: 3.4rem; }
+    .wall-card[data-idx="10"] { grid-column: span 5; margin-top: 1.2rem; }
+    .wall-card[data-idx="11"] { grid-column: span 3; margin-top: 0; }
+    .wall-card[data-idx="12"] { grid-column: span 3; margin-top: 2.6rem; }
+    .wall-card[data-idx="13"] { grid-column: span 3; margin-top: 0.9rem; }
+    .wall-card[data-idx="14"] { grid-column: span 3; margin-top: 3.1rem; }
+
+    .wall-poster-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      background: var(--surface);
+      padding: 0;
+    }
+    .wall-poster-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.58s cubic-bezier(.16, 1, .3, 1);
+    }
+    .wall-card:hover .wall-poster-btn img { transform: scale(1.04); }
+
+    /* Dominant-color swatch bar along bottom edge */
+    .wall-swatch-bar {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 4px;
+      background: var(--card-hue, var(--orange));
+      transition: height 0.25s cubic-bezier(.16, 1, .3, 1);
+    }
+    .wall-card:hover .wall-swatch-bar { height: 7px; }
+
+    /* Top-right fullscreen inspect affordance */
+    .wall-inspect {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      z-index: 4;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: rgba(13, 13, 17, 0.72);
+      color: #f3f0ea;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+    }
+    .wall-card:hover .wall-inspect,
+    .wall-inspect:focus-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .wall-inspect:hover { background: var(--orange); border-color: var(--orange); }
+
+    .wall-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding-top: 0.15rem;
+    }
+    .wall-cap-left {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+    .wall-num {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: var(--orange);
+      flex-shrink: 0;
+    }
+    .wall-title {
+      font-family: var(--display);
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wall-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+      flex-shrink: 0;
+      letter-spacing: 0.03em;
+    }
+    .wall-hex-chip {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      background: var(--card-hue, var(--orange));
+    }
+    .wall-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       MODE 3: COMPARE — Interactive Split-Screen Curtain
+       ============================================================ */
+    .compare-view.active {
+      display: block;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #0d0d11;
+    }
+    .compare-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+    .compare-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #0d0d11;
+    }
+    .compare-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+    .compare-layer-b {
+      clip-path: inset(0 0 0 var(--split));
+    }
+    .compare-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(13, 13, 17, 0.56) 0%, transparent 24%, transparent 68%, rgba(13, 13, 17, 0.68) 100%);
+    }
+
+    /* Vertical signal-orange curtain divider */
+    .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--split);
+      width: 2px;
+      background: var(--orange);
+      z-index: 25;
+      transform: translateX(-1px);
+      pointer-events: none;
+    }
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--orange);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.48);
+      pointer-events: auto;
+      cursor: ew-resize;
+      border: 2px solid #fff;
+      transition: transform 0.16s ease;
+    }
+    .compare-stage.dragging .compare-handle { transform: translate(-50%, -50%) scale(1.1); }
+
+    /* Live corner metadata badges */
+    .compare-badge {
+      position: fixed;
+      top: 4.35rem;
+      z-index: 28;
+      max-width: min(320px, 42vw);
+      padding: 0.65rem 0.85rem;
+      background: rgba(13, 13, 17, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      color: #f3f0ea;
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+    }
+    .compare-badge-a { left: clamp(0.9rem, 2.5vw, 1.75rem); }
+    .compare-badge-b { right: clamp(0.9rem, 2.5vw, 1.75rem); text-align: right; align-items: flex-end; }
+    .compare-badge-top {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.74);
+    }
+    .compare-tag {
+      padding: 1px 5px;
+      background: var(--orange);
+      color: #fff;
+      font-weight: 600;
+    }
+    .compare-badge-title {
+      font-family: var(--display);
+      font-size: clamp(0.92rem, 1.5vw, 1.15rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+    .compare-badge-sub {
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      color: rgba(243, 240, 234, 0.68);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .compare-badge-sub a {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      color: #fff;
+    }
+    .compare-swatch {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      background: var(--orange);
+    }
+
+    /* Quick-swap chip tray above floating dock */
+    .compare-tray {
+      position: fixed;
+      left: 50%;
+      bottom: 5.15rem;
+      transform: translateX(-50%);
+      z-index: 32;
+      width: min(94vw, 960px);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem;
+      background: rgba(13, 13, 17, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(14px);
+      color: #f3f0ea;
+    }
+    .compare-slot-toggle {
+      display: inline-flex;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+    }
+    .compare-slot-toggle button {
+      min-height: 30px;
+      padding: 0 0.62rem;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: rgba(243, 240, 234, 0.66);
+    }
+    .compare-slot-toggle button.active {
+      background: var(--orange);
+      color: #fff;
+    }
+    .compare-chips {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+      padding: 0 0.1rem;
+    }
+    .compare-chips::-webkit-scrollbar { display: none; }
+    .cmp-chip {
+      flex-shrink: 0;
+      min-height: 30px;
+      padding: 0 0.58rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: rgba(243, 240, 234, 0.76);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .cmp-chip:hover { color: #fff; border-color: rgba(255, 255, 255, 0.48); }
+    .cmp-chip.is-a { background: #f3f0ea; color: #0d0d11; border-color: #f3f0ea; }
+    .cmp-chip.is-b { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .cmp-chip.is-both {
+      background: linear-gradient(110deg, #f3f0ea 50%, var(--orange) 50%);
+      color: #0d0d11;
+      border-color: #fff;
+    }
+    .compare-swap-btn {
+      flex-shrink: 0;
+      min-height: 30px;
+      padding: 0 0.68rem;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #fff;
+    }
+    .compare-swap-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+    /* Ensure topbar stays legible over full-bleed photos in Compare */
+    body[data-mode="compare"] .topbar {
+      color: #f3f0ea;
+      background: linear-gradient(to bottom, rgba(13, 13, 17, 0.54), transparent);
+    }
+    body[data-mode="compare"] .top-actions { color: rgba(243, 240, 234, 0.78); }
+    body[data-mode="compare"] .top-actions button:hover,
+    body[data-mode="compare"] .top-actions a:hover { color: #fff; }
+
+    /* ============================================================
+       Floating Bottom Dock (exact 4 controls)
+       ============================================================ */
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 1.2rem;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--surface-elev);
+      border: 1px solid var(--line-strong);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.14);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+    body[data-mode="compare"] .dock {
+      background: rgba(13, 13, 17, 0.84);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .dock button {
+      min-height: 36px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    body[data-mode="compare"] .dock button { color: rgba(243, 240, 234, 0.68); }
+    .dock button:hover { color: var(--ink); }
+    body[data-mode="compare"] .dock button:hover { color: #fff; }
+    .dock button.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    body[data-mode="compare"] .dock button.active {
+      background: #f3f0ea;
+      color: #0d0d11;
+    }
+    .dock button[data-action="polarity"] {
+      border-left: 1px solid var(--line);
+      border-radius: 0 999px 999px 0;
+      padding-left: 0.95rem;
+      margin-left: 2px;
+      color: var(--ink);
+    }
+    body[data-mode="compare"] .dock button[data-action="polarity"] {
+      border-left-color: rgba(255, 255, 255, 0.18);
+      color: #f3f0ea;
+    }
+    .polarity-glyph {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      border: 1.5px solid currentColor;
+      background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+      transition: transform 0.35s cubic-bezier(.16, 1, .3, 1);
+    }
+    html[data-theme="dark"] .polarity-glyph { transform: rotate(180deg); }
+
+    /* ============================================================
+       Fullscreen Plate Viewer (for Wall inspect)
+       ============================================================ */
+    .viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: rgba(10, 10, 14, 0.94);
+      backdrop-filter: blur(10px);
+      color: #f3f0ea;
+    }
+    .viewer.open { display: flex; }
+    .viewer-inner {
+      max-width: 1080px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    .viewer-inner img {
+      width: 100%;
+      max-height: 82vh;
+      object-fit: contain;
+      display: block;
+    }
+    .viewer-side h2 {
+      font-family: var(--display);
+      font-size: clamp(1.7rem, 3vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 0.98;
+    }
+    .viewer-side p {
+      margin-top: 0.85rem;
+      color: rgba(243, 240, 234, 0.68);
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+    .viewer-meta {
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: rgba(243, 240, 234, 0.62);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .viewer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 1.5rem;
+    }
+    .viewer-actions button,
+    .viewer-actions a {
+      min-height: 38px;
+      padding: 0 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #f3f0ea;
+      display: inline-flex;
+      align-items: center;
+    }
+    .viewer-actions button.primary {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #fff;
+    }
+
+    /* Info Modal */
+    .info-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: rgba(10, 10, 14, 0.76);
+      backdrop-filter: blur(8px);
+    }
+    .info-modal.open { display: flex; }
+    .info-card {
+      max-width: 440px;
+      width: 100%;
+      padding: 1.85rem;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+    }
+    .info-card h2 {
+      font-family: var(--display);
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.65rem;
+      text-transform: uppercase;
+    }
+    .info-card p {
+      font-size: 0.88rem;
+      line-height: 1.58;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .info-keys {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.45rem 0.9rem;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 0.85rem 0;
+      margin-bottom: 1.15rem;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .info-keys kbd {
+      color: var(--orange);
+      font-family: inherit;
+    }
+    .info-close {
+      min-height: 38px;
+      padding: 0 1.2rem;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .info-close:hover { background: var(--orange); color: #fff; }
+
+    /* ============================================================
+       Responsive — Tablet & 390x844 Mobile
+       ============================================================ */
+    @media (max-width: 960px) {
+      .stage-desc { display: none; }
+      .wall-card[data-idx] { grid-column: span 6; margin-top: 0; }
+      .viewer-inner { grid-template-columns: 1fr; gap: 1.25rem; }
+      .viewer-inner img { max-height: 52vh; }
+      .stage-arrow { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0.9rem 1rem; }
+      .top-actions { gap: 0.9rem; font-size: 0.82rem; }
+      .stage-view.active {
+        padding: 3.6rem 1rem 5.15rem;
+      }
+      .bg-headline { font-size: clamp(3.1rem, 15.5vw, 5.2rem); }
+      .ratio-bar { gap: 2px; margin-bottom: 0.45rem; }
+      .ratio-chip { min-height: 28px; padding: 0 0.5rem; font-size: 0.64rem; }
+      .crop-readout { font-size: 0.58rem; }
+      .crop-readout-tl { top: -20px; }
+      .crop-readout-br { bottom: -20px; }
+      .stage-footer { padding-top: 1.25rem; gap: 0.55rem; }
+      .stage-meta-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.55rem;
+      }
+      .stage-info { gap: 0.45rem 0.6rem; }
+      .stage-title { font-size: 1.02rem; }
+      .stage-via { font-size: 0.62rem; }
+      .stage-controls {
+        justify-content: space-between;
+        gap: 0.3rem;
+      }
+      .ctrl-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 0 0.4rem;
+        font-size: 0.64rem;
+      }
+      .ctrl-btn.cta { flex: 1.35; }
+      .progress-strip { gap: 3px; }
+      .prog-bar::after { display: none; }
+
+      .wall-view { padding: 4.5rem 1rem 6.5rem; }
+      .wall-header-meta { align-items: flex-start; text-align: left; }
+      .wall-card[data-idx] { grid-column: span 12; }
+      .wall-inspect { opacity: 1; transform: none; }
+
+      .compare-badge {
+        top: 3.7rem;
+        padding: 0.45rem 0.58rem;
+        max-width: 45vw;
+      }
+      .compare-badge-title { font-size: 0.82rem; }
+      .compare-badge-sub { font-size: 0.56rem; }
+      .compare-tray { bottom: 4.9rem; padding: 0.35rem; gap: 0.35rem; }
+      .compare-handle { width: 42px; height: 42px; }
+
+      .dock { bottom: 0.9rem; padding: 4px; gap: 2px; }
+      .dock button { padding: 0 0.72rem; font-size: 0.74rem; min-height: 34px; }
+      .dock button[data-action="polarity"] { padding-left: 0.72rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-mode="stage">
+  <div class="ambient-wash" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand-mark" href="https://szg-zone.github.io/x1rvin/#index">Sharvin</a>
+    <div class="top-actions">
+      <a href="https://szg-zone.github.io/x1rvin/#index">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </a>
+      <button type="button" id="info-btn" aria-haspopup="dialog">Info</button>
+    </div>
+  </header>
+
+  <!-- Giant monumental background headline (visible in Stage) -->
+  <div class="bg-headline-wrap" id="bg-headline-wrap" aria-hidden="true">
+    <div class="bg-headline" id="bg-headline"></div>
+  </div>
+
+  <!-- MODE 1: STAGE -->
+  <main class="view stage-view active" id="view-stage" aria-label="Monumental campaign stage">
+    <div class="ratio-bar" role="group" aria-label="Frame aspect ratio">
+      <button type="button" class="ratio-chip active" data-ratio="native" aria-pressed="true">Native</button>
+      <button type="button" class="ratio-chip" data-ratio="16:9" aria-pressed="false">16:9</button>
+      <button type="button" class="ratio-chip" data-ratio="4:5" aria-pressed="false">4:5</button>
+      <button type="button" class="ratio-chip" data-ratio="9:16" aria-pressed="false">9:16</button>
+    </div>
+
+    <div class="stage-arena" id="stage-arena">
+      <button type="button" class="stage-arrow prev" id="arrow-prev" aria-label="Previous campaign">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+
+      <div class="stage-frame-shell" id="stage-shell" data-cropped="false">
+        <div class="crop-bleed" id="crop-bleed" aria-hidden="true">
+          <img id="bleed-img" alt="" decoding="async">
+        </div>
+        <span class="crop-bracket crop-tl" aria-hidden="true"></span>
+        <span class="crop-bracket crop-tr" aria-hidden="true"></span>
+        <span class="crop-bracket crop-bl" aria-hidden="true"></span>
+        <span class="crop-bracket crop-br" aria-hidden="true"></span>
+        <div class="crop-readout crop-readout-tl" id="readout-tl"><span class="hue-dot"></span><span id="readout-dims">—</span></div>
+        <div class="crop-readout crop-readout-br" id="readout-br">NATIVE</div>
+
+        <div class="stage-frame" id="stage-frame">
+          <div class="stage-fallback" id="stage-fallback">
+            <img class="fb-back" id="fb-back" alt="" decoding="async">
+            <img class="fb-front" id="fb-front" alt="" decoding="async">
+          </div>
+          <canvas id="stage-canvas" aria-label="Active campaign showcase canvas"></canvas>
+        </div>
+      </div>
+
+      <button type="button" class="stage-arrow next" id="arrow-next" aria-label="Next campaign">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+
+    <div class="stage-footer">
+      <div class="stage-meta-row">
+        <div class="stage-info">
+          <span class="stage-idx" id="stage-idx">01 / 15</span>
+          <h1 class="stage-title" id="stage-title"></h1>
+          <span class="stage-desc" id="stage-desc"></span>
+          <span class="stage-via" id="stage-via"></span>
+        </div>
+        <div class="stage-controls">
+          <button type="button" class="ctrl-btn" id="btn-prev" aria-label="Previous campaign">Prev</button>
+          <button type="button" class="ctrl-btn" id="btn-next" aria-label="Next campaign">Next</button>
+          <button type="button" class="ctrl-btn" id="btn-auto" aria-pressed="false"><span class="auto-dot" aria-hidden="true"></span>Auto</button>
+          <a class="ctrl-btn cta" id="btn-open" href="#" target="_blank" rel="noopener">Open original &#8599;</a>
+        </div>
+      </div>
+      <div class="progress-strip" id="progress-strip" role="tablist" aria-label="Campaigns 1 to 15"></div>
+    </div>
+  </main>
+
+  <!-- MODE 2: WALL -->
+  <section class="view wall-view" id="view-wall" aria-label="Campaign contact wall">
+    <div class="wall-header">
+      <h1>Campaign<br>Archive</h1>
+      <div class="wall-header-meta">
+        <span class="wall-count">15 PLATES &middot; 2024—2026</span>
+        <p>Click any frame to launch it inside the WebGL liquid stage, or tap the inspect mark for fullscreen detail.</p>
+      </div>
+    </div>
+    <div class="wall-grid" id="wall-grid"></div>
+  </section>
+
+  <!-- MODE 3: COMPARE -->
+  <section class="view compare-view" id="view-compare" aria-label="Split-screen campaign curtain comparison">
+    <div class="compare-stage" id="compare-stage">
+      <div class="compare-layer compare-layer-a">
+        <img id="cmp-img-a" alt="">
+      </div>
+      <div class="compare-layer compare-layer-b">
+        <img id="cmp-img-b" alt="">
+      </div>
+      <div class="compare-divider" id="compare-divider">
+        <button type="button" class="compare-handle" id="compare-handle" role="slider" aria-label="Comparison curtain slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="compare-badge compare-badge-a" id="cmp-badge-a">
+      <div class="compare-badge-top"><span class="compare-tag">A</span><span id="cmp-idx-a">01</span><span id="cmp-dims-a">—</span></div>
+      <div class="compare-badge-title" id="cmp-title-a"></div>
+      <div class="compare-badge-sub"><span class="compare-swatch" id="cmp-swatch-a"></span><span id="cmp-hex-a">#FF4D00</span><a id="cmp-link-a" href="#" target="_blank" rel="noopener">Open &#8599;</a></div>
+    </div>
+
+    <div class="compare-badge compare-badge-b" id="cmp-badge-b">
+      <div class="compare-badge-top"><span id="cmp-dims-b">—</span><span id="cmp-idx-b">02</span><span class="compare-tag">B</span></div>
+      <div class="compare-badge-title" id="cmp-title-b"></div>
+      <div class="compare-badge-sub"><a id="cmp-link-b" href="#" target="_blank" rel="noopener">Open &#8599;</a><span id="cmp-hex-b">#FF4D00</span><span class="compare-swatch" id="cmp-swatch-b"></span></div>
+    </div>
+
+    <div class="compare-tray" aria-label="Select campaigns to compare">
+      <div class="compare-slot-toggle" role="group" aria-label="Active compare slot">
+        <button type="button" class="active" data-slot="a" aria-pressed="true">Pick A</button>
+        <button type="button" data-slot="b" aria-pressed="false">Pick B</button>
+      </div>
+      <div class="compare-chips" id="compare-chips"></div>
+      <button type="button" class="compare-swap-btn" id="compare-swap" aria-label="Swap campaigns A and B">Swap &#8644;</button>
+    </div>
+  </section>
+
+  <!-- Floating Bottom Dock (4 controls) -->
+  <nav class="dock" role="toolbar" aria-label="Campaign view mode">
+    <button type="button" class="active" data-mode-btn="stage" aria-pressed="true">Stage</button>
+    <button type="button" data-mode-btn="wall" aria-pressed="false">Wall</button>
+    <button type="button" data-mode-btn="compare" aria-pressed="false">Compare</button>
+    <button type="button" data-action="polarity" id="polarity-btn" aria-pressed="false" aria-label="Toggle Light and Dark polarity">
+      <span class="polarity-glyph" aria-hidden="true"></span>
+      <span id="polarity-label">Dark</span>
+    </button>
+  </nav>
+
+  <!-- Fullscreen Plate Viewer -->
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="v-title">
+    <div class="viewer-inner">
+      <img id="v-img" src="" alt="">
+      <div class="viewer-side">
+        <h2 id="v-title"></h2>
+        <p id="v-desc"></p>
+        <div class="viewer-meta" id="v-meta"></div>
+        <div class="viewer-actions">
+          <button type="button" id="v-prev">Prev</button>
+          <button type="button" id="v-next">Next</button>
+          <button type="button" class="primary" id="v-stage">Load Stage</button>
+          <a id="v-open" href="#" target="_blank" rel="noopener">Open &#8599;</a>
+          <button type="button" id="v-close">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <div class="info-modal" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <div class="info-card">
+      <h2 id="info-title">Campaign Stage</h2>
+      <p>Fifteen launch campaigns rendered at architectural scale. In Stage mode, a custom Three.js GLSL liquid displacement wipe transitions between plates while hairline crop brackets morph cleanly across Native, 16:9, 4:5, and 9:16 ratios.</p>
+      <div class="info-keys">
+        <kbd>&larr; / &rarr;</kbd><span>Step previous / next campaign</span>
+        <kbd>Space</kbd><span>Toggle auto-advance playback</span>
+        <kbd>Swipe</kbd><span>Scrub across plates on Stage</span>
+        <kbd>Drag</kbd><span>Slide orange curtain in Compare</span>
+        <kbd>Esc</kbd><span>Close modal or plate viewer</span>
+      </div>
+      <button type="button" class="info-close" id="info-close">Close</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/SplitText.min.js"></script>
+  <script src="vendor/Flip.min.js"></script>
+  <script src="vendor/Observer.min.js"></script>
+  <script>
+    (() => {
+      // Register available GSAP plugins safely
+      if (typeof gsap !== 'undefined') {
+        const plugs = [];
+        if (typeof SplitText !== 'undefined') plugs.push(SplitText);
+        if (typeof Flip !== 'undefined') plugs.push(Flip);
+        if (typeof Observer !== 'undefined') plugs.push(Observer);
+        if (plugs.length) gsap.registerPlugin(...plugs);
+      }
+
+      // Curated verified 15 campaign thumbs in exact requested order
+      const CURATED = [
+        'sharpz-brownbull',
+        'canopy-ig-video',
+        'christmas-market-photos',
+        'bearmount',
+        'hrzn-popup',
+        'sharpz-prelaunch',
+        'sharpz-barber-moe',
+        'sharpz-movember',
+        'fund-our-future',
+        'canopy',
+        'russell-s-saloon-halloween',
+        'russells-saloon-event',
+        'tt-7688785373496970518',
+        'tt-7689213611679567126',
+        'dkit10k'
+      ];
+
+      // Tasteful fallback dominant hues (updated dynamically via canvas pixel sampler)
+      const FALLBACK_HUES = {
+        'sharpz-brownbull': '#6b7d45',
+        'canopy-ig-video': '#b86a35',
+        'christmas-market-photos': '#d48a29',
+        'bearmount': '#3c6e8f',
+        'hrzn-popup': '#4a5578',
+        'sharpz-prelaunch': '#d94814',
+        'sharpz-barber-moe': '#a8643a',
+        'sharpz-movember': '#ff4d00',
+        'fund-our-future': '#e03121',
+        'canopy': '#3f6a4b',
+        'russell-s-saloon-halloween': '#d95b1e',
+        'russells-saloon-event': '#c47b2b',
+        'tt-7688785373496970518': '#8c4b2d',
+        'tt-7689213611679567126': '#6c9152',
+        'dkit10k': '#2b6cb0'
+      };
+
+      // Authored per-campaign physical transition language
+      // 0 = Horizontal Fracture Slice (brutalist / kinetic)
+      // 1 = Exposure Overprint Burn/Dissolve (photographic / atmospheric)
+      // 2 = Vertical Architectural Curtain Split (typographic / editorial retail)
+      // 3 = Restrained Liquid Wave (tactile pour / fluid)
+      const TRANS_KIND = {
+        'sharpz-brownbull': 1,
+        'canopy-ig-video': 3,
+        'christmas-market-photos': 1,
+        'bearmount': 0,
+        'hrzn-popup': 2,
+        'sharpz-prelaunch': 0,
+        'sharpz-barber-moe': 2,
+        'sharpz-movember': 1,
+        'fund-our-future': 0,
+        'canopy': 3,
+        'russell-s-saloon-halloween': 0,
+        'russells-saloon-event': 1,
+        'tt-7688785373496970518': 3,
+        'tt-7689213611679567126': 2,
+        'dkit10k': 0
+      };
+      const TRANS_SPEC = {
+        0: { name: 'fracture', duration: 0.78, ease: 'power4.inOut' },
+        1: { name: 'exposure', duration: 1.02, ease: 'power2.inOut' },
+        2: { name: 'curtain',  duration: 0.86, ease: 'expo.inOut' },
+        3: { name: 'liquid',   duration: 0.94, ease: 'power3.inOut' }
+      };
+
+      // Lookup exact entries from data.js
+      const byThumb = new Map();
+      if (typeof S !== 'undefined' && Array.isArray(S)) {
+        S.forEach(([, , items]) => {
+          (items || []).forEach((it) => {
+            if (it && it[5] && !byThumb.has(it[5])) byThumb.set(it[5], it);
+          });
+        });
+      }
+      const WH = typeof THUMB_WH !== 'undefined' ? THUMB_WH : {};
+
+      const CAMPAIGNS = CURATED.map((thumb, idx) => {
+        const raw = byThumb.get(thumb) || [];
+        const wh = WH[thumb] || [1000, 1000];
+        const transKind = Object.prototype.hasOwnProperty.call(TRANS_KIND, thumb)
+          ? TRANS_KIND[thumb]
+          : (idx % 4);
+        const transSpec = TRANS_SPEC[transKind];
+        return {
+          idx,
+          num: String(idx + 1).padStart(2, '0'),
+          id: raw[0] || thumb,
+          title: raw[1] || thumb,
+          desc: raw[2] || '',
+          url: raw[4] || '#',
+          thumb,
+          src: `thumbs/${thumb}.jpg`,
+          via: raw[6] || '',
+          w: wh[0],
+          h: wh[1],
+          aspect: wh[0] / wh[1],
+          hue: FALLBACK_HUES[thumb] || '#ff4d00',
+          transKind,
+          transName: transSpec.name,
+          transDuration: transSpec.duration,
+          transEase: transSpec.ease
+        };
+      });
+
+      const RATIOS = {
+        native: null,
+        '16:9': 16 / 9,
+        '4:5': 4 / 5,
+        '9:16': 9 / 16
+      };
+
+      const state = {
+        mode: 'stage',
+        index: 0,
+        ratio: 'native',
+        theme: 'light',
+        auto: false,
+        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        cmpA: 0,
+        cmpB: 1,
+        cmpSlot: 'a',
+        split: 50,
+        viewerIdx: 0,
+        busy: false,
+        wallAnimated: false
+      };
+
+      // DOM refs
+      const htmlEl = document.documentElement;
+      const bodyEl = document.body;
+      const viewStage = document.getElementById('view-stage');
+      const viewWall = document.getElementById('view-wall');
+      const viewCompare = document.getElementById('view-compare');
+      const bgHeadlineWrap = document.getElementById('bg-headline-wrap');
+      const bgHeadline = document.getElementById('bg-headline');
+      const stageArena = document.getElementById('stage-arena');
+      const stageShell = document.getElementById('stage-shell');
+      const bleedEl = document.getElementById('crop-bleed');
+      const bleedImg = document.getElementById('bleed-img');
+      const stageFrame = document.getElementById('stage-frame');
+      const stageCanvas = document.getElementById('stage-canvas');
+      const fbBack = document.getElementById('fb-back');
+      const fbFront = document.getElementById('fb-front');
+      const readoutDims = document.getElementById('readout-dims');
+      const readoutBr = document.getElementById('readout-br');
+      const stageIdx = document.getElementById('stage-idx');
+      const stageTitle = document.getElementById('stage-title');
+      const stageDesc = document.getElementById('stage-desc');
+      const stageVia = document.getElementById('stage-via');
+      const btnOpen = document.getElementById('btn-open');
+      const btnAuto = document.getElementById('btn-auto');
+      const progressStrip = document.getElementById('progress-strip');
+      const wallGrid = document.getElementById('wall-grid');
+
+      const cmpStage = document.getElementById('compare-stage');
+      const cmpImgA = document.getElementById('cmp-img-a');
+      const cmpImgB = document.getElementById('cmp-img-b');
+      const cmpHandle = document.getElementById('compare-handle');
+      const cmpChips = document.getElementById('compare-chips');
+      const cmpIdxA = document.getElementById('cmp-idx-a');
+      const cmpIdxB = document.getElementById('cmp-idx-b');
+      const cmpDimsA = document.getElementById('cmp-dims-a');
+      const cmpDimsB = document.getElementById('cmp-dims-b');
+      const cmpTitleA = document.getElementById('cmp-title-a');
+      const cmpTitleB = document.getElementById('cmp-title-b');
+      const cmpHexA = document.getElementById('cmp-hex-a');
+      const cmpHexB = document.getElementById('cmp-hex-b');
+      const cmpSwatchA = document.getElementById('cmp-swatch-a');
+      const cmpSwatchB = document.getElementById('cmp-swatch-b');
+      const cmpLinkA = document.getElementById('cmp-link-a');
+      const cmpLinkB = document.getElementById('cmp-link-b');
+
+      const viewer = document.getElementById('viewer');
+      const vImg = document.getElementById('v-img');
+      const vTitle = document.getElementById('v-title');
+      const vDesc = document.getElementById('v-desc');
+      const vMeta = document.getElementById('v-meta');
+      const vOpen = document.getElementById('v-open');
+      const infoModal = document.getElementById('info-modal');
+      const polarityBtn = document.getElementById('polarity-btn');
+      const polarityLabel = document.getElementById('polarity-label');
+
+      // Watch reduced motion via gsap.matchMedia()
+      if (typeof gsap !== 'undefined') {
+        const mm = gsap.matchMedia();
+        mm.add('(prefers-reduced-motion: reduce)', () => {
+          state.reducedMotion = true;
+          return () => { state.reducedMotion = false; };
+        });
+      }
+
+      // ============================================================
+      // Dominant color extraction (weighted for vibrant editorial hue)
+      // ============================================================
+      function sampleDominantHue(img, campaign) {
+        try {
+          const c = document.createElement('canvas');
+          const sz = 28;
+          c.width = sz;
+          c.height = sz;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, sz, sz);
+          const data = ctx.getImageData(0, 0, sz, sz).data;
+          let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const lum = (max + min) / 510;
+            const sat = max === 0 ? 0 : (max - min) / max;
+            // Favor mid-tone chromatic pixels over pure black/white
+            const lumWeight = 1 - Math.abs(lum - 0.46) * 1.45;
+            const w = Math.max(0.02, sat * sat * 2.2) * Math.max(0.15, lumWeight);
+            rSum += r * w;
+            gSum += g * w;
+            bSum += b * w;
+            wSum += w;
+          }
+          if (wSum > 0) {
+            const rr = Math.round(rSum / wSum);
+            const gg = Math.round(gSum / wSum);
+            const bb = Math.round(bSum / wSum);
+            const hex = '#' + [rr, gg, bb].map(v => v.toString(16).padStart(2, '0')).join('');
+            campaign.hue = hex;
+            applyCampaignHue(campaign);
+          }
+        } catch (_) {
+          // Cross-origin / file:// taint — keep curated fallback hue
+        }
+      }
+
+      function applyCampaignHue(c) {
+        if (state.index === c.idx) {
+          htmlEl.style.setProperty('--campaign-accent', c.hue);
+        }
+        const card = wallGrid.querySelector(`.wall-card[data-idx="${c.idx}"]`);
+        if (card) {
+          card.style.setProperty('--card-hue', c.hue);
+          const hexEl = card.querySelector('.wall-hex-text');
+          if (hexEl) hexEl.textContent = c.hue.toUpperCase();
+        }
+        if (state.cmpA === c.idx) {
+          cmpHexA.textContent = c.hue.toUpperCase();
+          cmpSwatchA.style.backgroundColor = c.hue;
+        }
+        if (state.cmpB === c.idx) {
+          cmpHexB.textContent = c.hue.toUpperCase();
+          cmpSwatchB.style.backgroundColor = c.hue;
+        }
+      }
+
+      // ============================================================
+      // Build Progress Strip, Wall Grid & Compare Chips
+      // ============================================================
+      function buildProgressStrip() {
+        const frag = document.createDocumentFragment();
+        CAMPAIGNS.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'prog-bar' + (c.idx === 0 ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', c.idx === 0 ? 'true' : 'false');
+          btn.setAttribute('aria-label', `${c.num} ${c.title}`);
+          btn.setAttribute('data-tip', `${c.num} · ${c.title}`);
+          btn.dataset.idx = String(c.idx);
+          btn.innerHTML = '<span class="prog-track"><span class="prog-fill"></span></span>';
+          btn.addEventListener('click', () => goTo(c.idx));
+          frag.appendChild(btn);
+        });
+        progressStrip.appendChild(frag);
+      }
+
+      function buildWall() {
+        const frag = document.createDocumentFragment();
+        CAMPAIGNS.forEach((c) => {
+          const card = document.createElement('article');
+          card.className = 'wall-card';
+          card.dataset.idx = String(c.idx);
+          card.style.setProperty('--card-hue', c.hue);
+
+          const aspectCSS = `${c.w} / ${c.h}`;
+          const ratioLabel = c.w > c.h ? 'LANDSCAPE' : (c.h > c.w * 1.3 ? 'PORTRAIT' : '4:5');
+
+          card.innerHTML = `
+            <div style="position:relative;">
+              <button type="button" class="wall-poster-btn" style="aspect-ratio:${aspectCSS};" aria-label="Open ${c.title} on stage">
+                <img src="${c.src}" alt="${c.title}" loading="lazy" decoding="async">
+                <span class="wall-swatch-bar" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="wall-inspect" aria-label="Inspect ${c.title} fullscreen">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              </button>
+            </div>
+            <div class="wall-cap">
+              <div class="wall-cap-left">
+                <span class="wall-num">${c.num}</span>
+                <span class="wall-title">${c.title}</span>
+              </div>
+              <span class="wall-meta-right">
+                <span class="wall-hex-chip" aria-hidden="true"></span>
+                <span class="wall-hex-text">${c.hue.toUpperCase()}</span>
+                <span>&middot; ${ratioLabel}</span>
+              </span>
+            </div>
+            <p class="wall-line">${c.desc}</p>
+          `;
+
+          const imgEl = card.querySelector('img');
+          imgEl.addEventListener('load', () => sampleDominantHue(imgEl, c), { once: true });
+
+          card.querySelector('.wall-poster-btn').addEventListener('click', (e) => {
+            if (e.shiftKey) {
+              openViewer(c.idx);
+            } else {
+              setMode('stage');
+              goTo(c.idx, true);
+            }
+          });
+          card.querySelector('.wall-inspect').addEventListener('click', () => openViewer(c.idx));
+          frag.appendChild(card);
+        });
+        wallGrid.appendChild(frag);
+      }
+
+      function buildCompareChips() {
+        const frag = document.createDocumentFragment();
+        CAMPAIGNS.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cmp-chip';
+          btn.dataset.idx = String(c.idx);
+          const shortTitle = c.title.length > 16 ? c.title.slice(0, 15).trim() + '…' : c.title;
+          btn.textContent = `${c.num} ${shortTitle}`;
+          btn.setAttribute('aria-label', `Select ${c.title} for compare slot ${state.cmpSlot.toUpperCase()}`);
+          btn.addEventListener('click', () => {
+            if (state.cmpSlot === 'a') state.cmpA = c.idx;
+            else state.cmpB = c.idx;
+            renderCompare();
+          });
+          frag.appendChild(btn);
+        });
+        cmpChips.appendChild(frag);
+      }
+
+      // ============================================================
+      // Three.js r160 WebGL Liquid Displacement Crossfade Wipe Shader
+      // ============================================================
+      const webgl = {
+        active: false,
+        renderer: null,
+        scene: null,
+        camera: null,
+        material: null,
+        mesh: null,
+        textures: new Map(),
+        loading: new Map(),
+        navToken: 0,
+        mouseTarget: { x: 0, y: 0 },
+        mouseCur: { x: 0, y: 0 },
+        rafId: 0,
+        startTime: performance.now(),
+        curW: 800,
+        curH: 600,
+        planeAspect: 4 / 3,
+        transitionTween: null
+      };
+
+      const VERT = `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG = `
+        precision highp float;
+        uniform sampler2D uTexA;
+        uniform sampler2D uTexB;
+        uniform float uProgress;
+        uniform float uDir;
+        uniform float uTime;
+        uniform float uPlaneAspect;
+        uniform float uAspectA;
+        uniform float uAspectB;
+        uniform vec2 uMouse;
+        uniform float uReduced;
+        uniform vec3 uAccent;
+        uniform float uTransKind;
+        varying vec2 vUv;
+
+        // Smooth value noise for organic exposure & restrained liquid wipes
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash(i);
+          float b = hash(i + vec2(1.0, 0.0));
+          float c = hash(i + vec2(0.0, 1.0));
+          float d = hash(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p *= 2.04;
+            a *= 0.5;
+          }
+          return v;
+        }
+        float luma(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
+        }
+
+        vec2 coverUv(vec2 uv, float planeA, float imgA) {
+          vec2 s = vec2(1.0);
+          if (planeA > imgA) {
+            s.y = imgA / planeA;
+          } else {
+            s.x = planeA / imgA;
+          }
+          return (uv - 0.5) * s + 0.5;
+        }
+
+        void main() {
+          float p = clamp(uProgress, 0.0, 1.0);
+          float pulse = sin(p * 3.14159265);
+
+          // Gentle cursor parallax offset inside a tiny overscan margin
+          vec2 parallax = (uMouse * 0.022) * (1.0 - uReduced);
+          vec2 baseUv = (vUv - 0.5) * (0.96 - 0.024 * pulse * (1.0 - uReduced)) + 0.5 - parallax;
+
+          if (uReduced > 0.5) {
+            vec3 cA = texture2D(uTexA, clamp(coverUv(vUv, uPlaneAspect, uAspectA), 0.0, 1.0)).rgb;
+            vec3 cB = texture2D(uTexB, clamp(coverUv(vUv, uPlaneAspect, uAspectB), 0.0, 1.0)).rgb;
+            gl_FragColor = vec4(mix(cA, cB, p), 1.0);
+            return;
+          }
+
+          vec3 col = vec3(0.0);
+
+          if (uTransKind < 0.5) {
+            // 0: HORIZONTAL FRACTURE SLICE (brutalist architectural bands)
+            float bands = 9.0;
+            float bandId = floor(vUv.y * bands);
+            float bandSeed = hash(vec2(bandId, 13.7));
+            float bandAlt = mod(bandId, 2.0) * 2.0 - 1.0;
+
+            float delay = bandSeed * 0.34;
+            float localP = clamp((p - delay) / (1.0 - 0.34), 0.0, 1.0);
+            float eased = localP * localP * (3.0 - 2.0 * localP);
+            float bandPulse = sin(localP * 3.14159265);
+
+            float slideDir = bandAlt * uDir;
+            float xCoord = slideDir > 0.0 ? vUv.x : (1.0 - vUv.x);
+            float cutEdge = eased;
+            float maskB = 1.0 - smoothstep(cutEdge - 0.012, cutEdge + 0.012, xCoord);
+
+            vec2 shiftA = vec2(-slideDir * eased * 0.055, 0.0);
+            vec2 shiftB = vec2(slideDir * (1.0 - eased) * 0.055, 0.0);
+
+            vec2 uvA = clamp(coverUv(baseUv + shiftA, uPlaneAspect, uAspectA), 0.0, 1.0);
+            vec2 uvB = clamp(coverUv(baseUv + shiftB, uPlaneAspect, uAspectB), 0.0, 1.0);
+
+            vec3 colA = texture2D(uTexA, uvA).rgb;
+            vec3 colB = texture2D(uTexB, uvB).rgb;
+
+            col = mix(colA, colB, maskB);
+
+            // Crisp razor hairline seam along each fracture slice edge
+            float seamD = (xCoord - cutEdge) * 140.0;
+            float seam = exp(-(seamD * seamD)) * bandPulse;
+            float hJoint = step(0.982, fract(vUv.y * bands)) * pulse * 0.18;
+            col += uAccent * (seam * 0.34 + hJoint);
+          } else if (uTransKind < 1.5) {
+            // 1: EXPOSURE OVERPRINT BURN / DISSOLVE (photographic darkroom)
+            vec2 uvA = clamp(coverUv(baseUv, uPlaneAspect, uAspectA), 0.0, 1.0);
+            vec2 uvB = clamp(coverUv((baseUv - 0.5) * mix(1.032, 1.0, p) + 0.5, uPlaneAspect, uAspectB), 0.0, 1.0);
+
+            vec3 colA = texture2D(uTexA, uvA).rgb;
+            vec3 colB = texture2D(uTexB, uvB).rgb;
+
+            float grain = (hash(vUv * 420.0 + uTime * 3.1) - 0.5) * 0.06;
+            float wash = fbm(vUv * vec2(2.6, 2.1) + vec2(0.4, -0.25));
+            float exposureMap = mix(luma(colB), wash, 0.48) + grain * pulse;
+
+            // Incoming highlights print in first, shadows settle last
+            float threshold = mix(1.18, -0.18, p);
+            float mixAmt = smoothstep(threshold - 0.24, threshold + 0.24, exposureMap);
+
+            // Restrained overprint density lift at midpoint
+            vec3 overprint = mix(colA, colB, mixAmt);
+            vec3 screenBlend = 1.0 - (1.0 - colA) * (1.0 - colB);
+            col = mix(overprint, screenBlend, pulse * 0.26);
+
+            // Faint warm paper/halogen flash centered on the exposure crest
+            float flashD = (exposureMap - threshold) * 4.5;
+            float flash = exp(-(flashD * flashD)) * pulse;
+            col += mix(vec3(0.96, 0.90, 0.80), uAccent, 0.22) * flash * 0.14;
+          } else if (uTransKind < 2.5) {
+            // 2: VERTICAL ARCHITECTURAL CURTAIN SPLIT (editorial monograph doors)
+            float distX = abs(vUv.x - 0.5) * 2.0;
+            float invP = -2.0 * p + 2.0;
+            float eased = p < 0.5 ? 2.0 * p * p : 1.0 - (invP * invP) * 0.5;
+            float openCoord = uDir > 0.0 ? distX : (1.0 - distX);
+            float maskB = 1.0 - smoothstep(eased - 0.008, eased + 0.008, openCoord);
+
+            // Subtle architectural push on shutters and incoming plate settle
+            float doorSide = sign(vUv.x - 0.5);
+            vec2 shutterOffset = vec2(doorSide * eased * -0.048 * uDir, 0.0);
+            vec2 uvA = clamp(coverUv((baseUv - 0.5) * mix(1.0, 0.965, eased) + 0.5 + shutterOffset, uPlaneAspect, uAspectA), 0.0, 1.0);
+            vec2 uvB = clamp(coverUv((baseUv - 0.5) * mix(1.045, 1.0, eased) + 0.5, uPlaneAspect, uAspectB), 0.0, 1.0);
+
+            vec3 colA = texture2D(uTexA, uvA).rgb;
+            vec3 colB = texture2D(uTexB, uvB).rgb;
+
+            // Whisper of interior shutter shadow cast onto revealing plate
+            float shadowDist = clamp((eased - openCoord) * 7.0, 0.0, 1.0);
+            float edgeShadow = (1.0 - shadowDist) * maskB * pulse * 0.18;
+            col = mix(colA, colB * (1.0 - edgeShadow), maskB);
+
+            // Hairline signal-orange architectural jamb seam along moving curtains
+            float seamD = (openCoord - eased) * 165.0;
+            float seam = exp(-(seamD * seamD)) * pulse;
+            col += uAccent * seam * 0.42;
+          } else {
+            // 3: RESTRAINED LIQUID WAVE (tactile fluid wipe for beverage campaigns)
+            float n = fbm(vUv * vec2(3.4, 2.6) + vec2(uTime * 0.13, -uTime * 0.08));
+            float dirCoord = uDir > 0.0
+              ? (vUv.x * 0.72 + (1.0 - vUv.y) * 0.28)
+              : ((1.0 - vUv.x) * 0.72 + vUv.y * 0.28);
+
+            float wave = dirCoord + (n - 0.5) * 0.24;
+            float edge = mix(-0.18, 1.18, p);
+            float wipe = smoothstep(edge - 0.10, edge + 0.10, wave);
+            float mixAmt = 1.0 - wipe;
+
+            float crestD = (wave - edge) * 10.5;
+            float crest = exp(-(crestD * crestD)) * pulse;
+            vec2 disp = vec2(
+              (n - 0.5) * 0.042 * uDir,
+              sin(vUv.x * 9.0 + uTime * 1.8) * 0.014
+            ) * (pulse * 0.45 + crest * 0.75);
+
+            float ca = (0.0042 * crest + 0.0014 * pulse) * uDir;
+
+            vec2 uvA = coverUv(baseUv + disp * (1.0 - mixAmt), uPlaneAspect, uAspectA);
+            vec2 uvB = coverUv(baseUv - disp * mixAmt, uPlaneAspect, uAspectB);
+
+            vec3 colA = vec3(
+              texture2D(uTexA, clamp(uvA + vec2(ca, 0.0), 0.0, 1.0)).r,
+              texture2D(uTexA, clamp(uvA, 0.0, 1.0)).g,
+              texture2D(uTexA, clamp(uvA - vec2(ca, 0.0), 0.0, 1.0)).b
+            );
+            vec3 colB = vec3(
+              texture2D(uTexB, clamp(uvB + vec2(ca, 0.0), 0.0, 1.0)).r,
+              texture2D(uTexB, clamp(uvB, 0.0, 1.0)).g,
+              texture2D(uTexB, clamp(uvB - vec2(ca, 0.0), 0.0, 1.0)).b
+            );
+
+            col = mix(colA, colB, mixAmt);
+            col += uAccent * crest * 0.10;
+          }
+
+          // Subtle architectural cursor sheen
+          vec2 lightPos = 0.5 + uMouse * 0.42;
+          float sheen = smoothstep(0.68, 0.0, length(vUv - lightPos));
+          col += sheen * 0.042;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function hexToVec3(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean.length === 3 ? clean.split('').map(x => x + x).join('') : clean, 16);
+        return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+      }
+
+      function initWebGL() {
+        if (typeof THREE === 'undefined') {
+          stageFrame.classList.add('no-webgl');
+          return false;
+        }
+        try {
+          const renderer = new THREE.WebGLRenderer({
+            canvas: stageCanvas,
+            antialias: true,
+            alpha: false,
+            powerPreference: 'high-performance'
+          });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          if ('outputColorSpace' in renderer && THREE.NoColorSpace) {
+            renderer.outputColorSpace = THREE.NoColorSpace;
+          }
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+          const dummyTex = new THREE.DataTexture(new Uint8Array([220, 217, 210, 255]), 1, 1);
+          dummyTex.needsUpdate = true;
+
+          const material = new THREE.ShaderMaterial({
+            vertexShader: VERT,
+            fragmentShader: FRAG,
+            uniforms: {
+              uTexA: { value: dummyTex },
+              uTexB: { value: dummyTex },
+              uProgress: { value: 1.0 },
+              uDir: { value: 1.0 },
+              uTime: { value: 0.0 },
+              uPlaneAspect: { value: CAMPAIGNS[0].aspect },
+              uAspectA: { value: CAMPAIGNS[0].aspect },
+              uAspectB: { value: CAMPAIGNS[0].aspect },
+              uMouse: { value: new THREE.Vector2(0, 0) },
+              uReduced: { value: state.reducedMotion ? 1.0 : 0.0 },
+              uAccent: { value: hexToVec3('#ff4d00') },
+              uTransKind: { value: 0.0 }
+            }
+          });
+
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+          scene.add(mesh);
+
+          webgl.renderer = renderer;
+          webgl.scene = scene;
+          webgl.camera = camera;
+          webgl.material = material;
+          webgl.mesh = mesh;
+          webgl.active = true;
+
+          stageCanvas.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            webgl.active = false;
+            stageFrame.classList.add('no-webgl');
+          });
+
+          startRenderLoop();
+          return true;
+        } catch (_) {
+          webgl.active = false;
+          stageFrame.classList.add('no-webgl');
+          return false;
+        }
+      }
+
+      function loadTexture(idx) {
+        if (!webgl.active) return Promise.resolve(null);
+        if (webgl.textures.has(idx)) return Promise.resolve(webgl.textures.get(idx));
+        if (webgl.loading.has(idx)) return webgl.loading.get(idx);
+        const c = CAMPAIGNS[idx];
+        const promise = new Promise((resolve) => {
+          const img = new Image();
+          img.decoding = 'async';
+          img.onload = () => {
+            sampleDominantHue(img, c);
+            try {
+              const tex = new THREE.Texture(img);
+              tex.minFilter = THREE.LinearFilter;
+              tex.magFilter = THREE.LinearFilter;
+              tex.generateMipmaps = false;
+              tex.needsUpdate = true;
+              webgl.textures.set(idx, tex);
+              // Test GL upload immediately (catches file:// SecurityError)
+              webgl.renderer.initTexture(tex);
+              webgl.loading.delete(idx);
+              resolve(tex);
+            } catch (_) {
+              webgl.active = false;
+              stageFrame.classList.add('no-webgl');
+              webgl.loading.delete(idx);
+              resolve(null);
+            }
+          };
+          img.onerror = () => {
+            webgl.loading.delete(idx);
+            resolve(null);
+          };
+          img.src = c.src;
+        });
+        webgl.loading.set(idx, promise);
+        return promise;
+      }
+
+      function startRenderLoop() {
+        const tick = () => {
+          webgl.rafId = requestAnimationFrame(tick);
+          if (!webgl.active || state.mode !== 'stage') return;
+          const u = webgl.material.uniforms;
+          u.uTime.value = (performance.now() - webgl.startTime) * 0.001;
+          webgl.mouseCur.x += (webgl.mouseTarget.x - webgl.mouseCur.x) * 0.08;
+          webgl.mouseCur.y += (webgl.mouseTarget.y - webgl.mouseCur.y) * 0.08;
+          u.uMouse.value.set(webgl.mouseCur.x, webgl.mouseCur.y);
+          u.uReduced.value = state.reducedMotion ? 1.0 : 0.0;
+          u.uPlaneAspect.value = webgl.planeAspect;
+          webgl.renderer.render(webgl.scene, webgl.camera);
+        };
+        tick();
+      }
+
+      function syncCanvasSize(w, h) {
+        if (w <= 0 || h <= 0) return;
+        webgl.curW = w;
+        webgl.curH = h;
+        webgl.planeAspect = w / h;
+        if (webgl.active && webgl.renderer) {
+          webgl.renderer.setSize(w, h, false);
+          webgl.material.uniforms.uPlaneAspect.value = webgl.planeAspect;
+        }
+      }
+
+      // ============================================================
+      // Compute Stage Frame Size & Aspect Morphing
+      // ============================================================
+      function getTargetFrameSize() {
+        const arenaRect = stageArena.getBoundingClientRect();
+        const isMobile = window.innerWidth <= 600;
+        const padX = isMobile ? 16 : 132;
+        const padY = isMobile ? 46 : 56;
+        const maxW = Math.max(180, arenaRect.width - padX);
+        const maxH = Math.max(180, arenaRect.height - padY);
+        const c = CAMPAIGNS[state.index];
+        const targetAspect = RATIOS[state.ratio] || c.aspect;
+
+        let w = maxW;
+        let h = w / targetAspect;
+        if (h > maxH) {
+          h = maxH;
+          w = h * targetAspect;
+        }
+        return { w: Math.round(w), h: Math.round(h), aspect: targetAspect };
+      }
+
+      function updateCropBleed(w, h, animate = true) {
+        const isCropped = state.ratio !== 'native';
+        stageShell.dataset.cropped = isCropped ? 'true' : 'false';
+
+        if (!isCropped) {
+          bleedEl.classList.remove('active');
+          return;
+        }
+
+        const c = CAMPAIGNS[state.index];
+        const frameAspect = w / Math.max(1, h);
+        const arenaRect = stageArena.getBoundingClientRect();
+        const maxW = Math.max(w, arenaRect.width * 0.98);
+        const maxH = Math.max(h, arenaRect.height * 1.24);
+
+        let bw = w;
+        let bh = h;
+        const aspectDiff = Math.abs(frameAspect - c.aspect) / Math.max(frameAspect, c.aspect);
+        if (aspectDiff < 0.08) {
+          // Near-matching crop ratio still gets a whisper-thin architectural bleed halo
+          bw = Math.min(maxW, Math.round(w * 1.14));
+          bh = Math.min(maxH, Math.round(h * 1.14));
+        } else if (frameAspect > c.aspect) {
+          // Crop is wider than native -> uncropped artwork breaks above & below
+          bw = w;
+          bh = Math.min(maxH, Math.round(w / c.aspect));
+        } else {
+          // Crop is narrower than native -> uncropped artwork breaks left & right
+          bw = Math.min(maxW, Math.round(h * c.aspect));
+          bh = h;
+        }
+
+        if (!animate || state.reducedMotion || typeof gsap === 'undefined') {
+          bleedEl.style.width = `${bw}px`;
+          bleedEl.style.height = `${bh}px`;
+        } else {
+          gsap.killTweensOf(bleedEl, 'width,height');
+          gsap.to(bleedEl, {
+            width: bw,
+            height: bh,
+            duration: 0.62,
+            ease: 'expo.out'
+          });
+        }
+        bleedEl.classList.add('active');
+      }
+
+      function updateFrameSize(animate = true) {
+        if (state.mode !== 'stage') return;
+        const { w, h } = getTargetFrameSize();
+        const c = CAMPAIGNS[state.index];
+        readoutDims.textContent = `${c.w} × ${c.h}`;
+        readoutBr.textContent = state.ratio === 'native' ? 'NATIVE' : state.ratio;
+        updateCropBleed(w, h, animate);
+
+        if (!animate || state.reducedMotion || typeof gsap === 'undefined') {
+          stageShell.style.width = `${w}px`;
+          stageShell.style.height = `${h}px`;
+          syncCanvasSize(w, h);
+          return;
+        }
+
+        gsap.killTweensOf(stageShell, 'width,height');
+        gsap.to(stageShell, {
+          width: w,
+          height: h,
+          duration: 0.62,
+          ease: 'expo.out',
+          onUpdate: () => {
+            syncCanvasSize(stageShell.offsetWidth, stageShell.offsetHeight);
+          },
+          onComplete: () => syncCanvasSize(w, h)
+        });
+      }
+
+      // ============================================================
+      // Giant Background SplitText Kinetic Reveal
+      // ============================================================
+      let activeSplit = null;
+
+      function updateBgHeadline(title, animate = true) {
+        const len = title.length;
+        const sizeVW = len <= 10 ? 14 : len <= 18 ? 11.2 : len <= 24 ? 9.2 : 7.6;
+        bgHeadline.style.fontSize = window.innerWidth <= 600
+          ? `clamp(2.8rem, ${Math.min(16, sizeVW * 1.35).toFixed(1)}vw, 5.4rem)`
+          : `clamp(3.6rem, ${sizeVW}vw, 13.5rem)`;
+
+        const swapText = () => {
+          if (activeSplit && activeSplit.revert) {
+            try { activeSplit.revert(); } catch (_) {}
+            activeSplit = null;
+          }
+          bgHeadline.textContent = title;
+          if (!animate || state.reducedMotion || typeof gsap === 'undefined' || typeof SplitText === 'undefined') {
+            return;
+          }
+          try {
+            activeSplit = new SplitText(bgHeadline, {
+              type: 'words,chars',
+              wordsClass: 'split-word',
+              charsClass: 'split-char'
+            });
+            gsap.fromTo(
+              activeSplit.chars,
+              { yPercent: 112, opacity: 0 },
+              {
+                yPercent: 0,
+                opacity: 1,
+                duration: 0.72,
+                stagger: { each: 0.014, from: 'center' },
+                ease: 'power4.out',
+                clearProps: 'transform'
+              }
+            );
+          } catch (_) {
+            gsap.fromTo(bgHeadline, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' });
+          }
+        };
+
+        if (animate && !state.reducedMotion && activeSplit && activeSplit.chars && typeof gsap !== 'undefined') {
+          gsap.killTweensOf(activeSplit.chars);
+          gsap.to(activeSplit.chars, {
+            yPercent: -90,
+            opacity: 0,
+            duration: 0.26,
+            stagger: { each: 0.006, from: 'edges' },
+            ease: 'power2.in',
+            onComplete: swapText
+          });
+        } else {
+          swapText();
+        }
+      }
+
+      // ============================================================
+      // Campaign Navigation + Liquid Shader Wipe
+      // ============================================================
+      function updateStageMeta(c) {
+        stageIdx.textContent = `${c.num} / ${String(CAMPAIGNS.length).padStart(2, '0')}`;
+        stageTitle.textContent = c.title;
+        stageDesc.textContent = c.desc;
+        stageVia.textContent = c.via;
+        btnOpen.href = c.url;
+        readoutDims.textContent = `${c.w} × ${c.h}`;
+        htmlEl.style.setProperty('--campaign-accent', c.hue);
+
+        progressStrip.querySelectorAll('.prog-bar').forEach((bar) => {
+          const i = Number(bar.dataset.idx);
+          const isAct = i === c.idx;
+          bar.classList.toggle('active', isAct);
+          bar.setAttribute('aria-selected', isAct ? 'true' : 'false');
+          const fill = bar.querySelector('.prog-fill');
+          if (fill) {
+            fill.style.transition = 'none';
+            fill.style.width = isAct ? (state.auto ? '0%' : '100%') : '0%';
+          }
+        });
+      }
+
+      async function goTo(targetIdx, instant = false) {
+        const nextIdx = (targetIdx + CAMPAIGNS.length) % CAMPAIGNS.length;
+        const prevIdx = state.index;
+        if (nextIdx === prevIdx && !instant && stageTitle.textContent) return;
+
+        let dir = nextIdx >= prevIdx ? 1 : -1;
+        if (prevIdx === CAMPAIGNS.length - 1 && nextIdx === 0) dir = 1;
+        if (prevIdx === 0 && nextIdx === CAMPAIGNS.length - 1) dir = -1;
+
+        state.index = nextIdx;
+        const prevC = CAMPAIGNS[prevIdx];
+        const nextC = CAMPAIGNS[nextIdx];
+
+        updateStageMeta(nextC);
+        updateBgHeadline(nextC.title, !instant);
+        stageShell.dataset.trans = nextC.transName;
+        bleedImg.src = nextC.src;
+        updateFrameSize(!instant);
+
+        // Preload fallback front/back images
+        fbBack.src = prevC.src;
+        fbFront.src = nextC.src;
+        fbFront.alt = nextC.title;
+
+        // Restart auto progress bar timer if active
+        if (state.auto) startAutoBar();
+
+        // Warm next neighbor texture quietly
+        setTimeout(() => {
+          loadTexture((nextIdx + 1) % CAMPAIGNS.length);
+          loadTexture((nextIdx - 1 + CAMPAIGNS.length) % CAMPAIGNS.length);
+        }, 120);
+
+        if (webgl.active) {
+          const token = ++webgl.navToken;
+          const [texA, texB] = await Promise.all([loadTexture(prevIdx), loadTexture(nextIdx)]);
+          if (token !== webgl.navToken) return;
+          if (texB && webgl.active) {
+            const u = webgl.material.uniforms;
+            u.uTexA.value = texA || texB;
+            u.uTexB.value = texB;
+            u.uAspectA.value = prevC.aspect;
+            u.uAspectB.value = nextC.aspect;
+            u.uDir.value = dir;
+            u.uAccent.value = hexToVec3('#ff4d00');
+            u.uTransKind.value = nextC.transKind;
+
+            if (webgl.transitionTween) webgl.transitionTween.kill();
+
+            if (instant || state.reducedMotion || typeof gsap === 'undefined') {
+              u.uProgress.value = 1.0;
+              stageShell.classList.remove('transitioning');
+            } else {
+              u.uProgress.value = 0.0;
+              stageShell.classList.add('transitioning');
+              webgl.transitionTween = gsap.to(u.uProgress, {
+                value: 1.0,
+                duration: nextC.transDuration,
+                ease: nextC.transEase,
+                onComplete: () => stageShell.classList.remove('transitioning')
+              });
+            }
+            return;
+          }
+        }
+
+        // Smooth CSS/GSAP fallback crossfade matched to campaign transition kind
+        if (!instant && !state.reducedMotion && typeof gsap !== 'undefined') {
+          gsap.killTweensOf(fbFront);
+          if (nextC.transKind === 0) {
+            gsap.fromTo(fbFront, { xPercent: dir * 6, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.56, ease: 'power4.out', clearProps: 'transform' });
+          } else if (nextC.transKind === 2) {
+            gsap.fromTo(fbFront, { clipPath: 'inset(0% 50% 0% 50%)', opacity: 1 }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.72, ease: 'expo.inOut', clearProps: 'clipPath' });
+          } else if (nextC.transKind === 1) {
+            gsap.fromTo(fbFront, { opacity: 0, scale: 1.025 }, { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out', clearProps: 'transform' });
+          } else {
+            gsap.fromTo(fbFront, { opacity: 0, scale: 1.035 }, { opacity: 1, scale: 1, duration: 0.72, ease: 'power3.out', clearProps: 'transform' });
+          }
+        } else {
+          fbFront.style.opacity = '1';
+        }
+      }
+
+      // ============================================================
+      // Auto Advance Playback
+      // ============================================================
+      let autoTimer = null;
+      const AUTO_MS = 4400;
+
+      function startAutoBar() {
+        const activeFill = progressStrip.querySelector('.prog-bar.active .prog-fill');
+        if (!activeFill) return;
+        activeFill.style.transition = 'none';
+        activeFill.style.width = '0%';
+        void activeFill.offsetWidth;
+        activeFill.style.transition = `width ${AUTO_MS}ms linear`;
+        activeFill.style.width = '100%';
+      }
+
+      function setAuto(on) {
+        state.auto = Boolean(on);
+        btnAuto.classList.toggle('active', state.auto);
+        btnAuto.setAttribute('aria-pressed', state.auto ? 'true' : 'false');
+        clearInterval(autoTimer);
+        if (state.auto && state.mode === 'stage') {
+          startAutoBar();
+          autoTimer = setInterval(() => {
+            if (state.mode === 'stage' && !viewer.classList.contains('open') && !infoModal.classList.contains('open')) {
+              goTo(state.index + 1);
+            }
+          }, AUTO_MS);
+        } else {
+          const activeFill = progressStrip.querySelector('.prog-bar.active .prog-fill');
+          if (activeFill) {
+            activeFill.style.transition = 'none';
+            activeFill.style.width = '100%';
+          }
+        }
+      }
+
+      // ============================================================
+      // Mode Switching (Stage / Wall / Compare)
+      // ============================================================
+      function setMode(mode) {
+        state.mode = mode;
+        bodyEl.dataset.mode = mode;
+
+        viewStage.classList.toggle('active', mode === 'stage');
+        viewWall.classList.toggle('active', mode === 'wall');
+        viewCompare.classList.toggle('active', mode === 'compare');
+        bgHeadlineWrap.style.display = mode === 'stage' ? 'flex' : 'none';
+
+        document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+          const act = btn.dataset.modeBtn === mode;
+          btn.classList.toggle('active', act);
+          btn.setAttribute('aria-pressed', act ? 'true' : 'false');
+        });
+
+        if (mode === 'stage') {
+          requestAnimationFrame(() => updateFrameSize(false));
+          if (state.auto) setAuto(true);
+        } else {
+          clearInterval(autoTimer);
+          if (mode === 'wall') {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            if (!state.wallAnimated && !state.reducedMotion && typeof gsap !== 'undefined') {
+              state.wallAnimated = true;
+              gsap.from('.wall-card', {
+                y: 28,
+                opacity: 0,
+                duration: 0.65,
+                stagger: { amount: 0.45, from: 'start' },
+                ease: 'power3.out',
+                clearProps: 'transform,opacity'
+              });
+            }
+          } else if (mode === 'compare') {
+            renderCompare();
+          }
+        }
+      }
+
+      // ============================================================
+      // Compare Curtain Slider
+      // ============================================================
+      function renderCompare() {
+        const a = CAMPAIGNS[state.cmpA];
+        const b = CAMPAIGNS[state.cmpB];
+
+        cmpImgA.src = a.src;
+        cmpImgA.alt = a.title;
+        cmpImgB.src = b.src;
+        cmpImgB.alt = b.title;
+
+        cmpIdxA.textContent = a.num;
+        cmpIdxB.textContent = b.num;
+        cmpDimsA.textContent = `${a.w}×${a.h}`;
+        cmpDimsB.textContent = `${b.w}×${b.h}`;
+        cmpTitleA.textContent = a.title;
+        cmpTitleB.textContent = b.title;
+        cmpHexA.textContent = a.hue.toUpperCase();
+        cmpHexB.textContent = b.hue.toUpperCase();
+        cmpSwatchA.style.backgroundColor = a.hue;
+        cmpSwatchB.style.backgroundColor = b.hue;
+        cmpLinkA.href = a.url;
+        cmpLinkB.href = b.url;
+
+        cmpChips.querySelectorAll('.cmp-chip').forEach((chip) => {
+          const i = Number(chip.dataset.idx);
+          const isA = i === state.cmpA;
+          const isB = i === state.cmpB;
+          chip.classList.toggle('is-a', isA && !isB);
+          chip.classList.toggle('is-b', isB && !isA);
+          chip.classList.toggle('is-both', isA && isB);
+        });
+      }
+
+      function setSplit(pct) {
+        const clamped = Math.max(4, Math.min(96, pct));
+        state.split = clamped;
+        cmpStage.style.setProperty('--split', `${clamped}%`);
+        cmpHandle.setAttribute('aria-valuenow', String(Math.round(clamped)));
+      }
+
+      let cmpDragging = false;
+      function updateSplitFromPointer(clientX) {
+        const rect = cmpStage.getBoundingClientRect();
+        setSplit(((clientX - rect.left) / rect.width) * 100);
+      }
+      cmpStage.addEventListener('pointerdown', (e) => {
+        cmpDragging = true;
+        cmpStage.classList.add('dragging');
+        cmpStage.setPointerCapture(e.pointerId);
+        updateSplitFromPointer(e.clientX);
+      });
+      cmpStage.addEventListener('pointermove', (e) => {
+        if (!cmpDragging) return;
+        updateSplitFromPointer(e.clientX);
+      });
+      const stopCmpDrag = () => {
+        cmpDragging = false;
+        cmpStage.classList.remove('dragging');
+      };
+      cmpStage.addEventListener('pointerup', stopCmpDrag);
+      cmpStage.addEventListener('pointercancel', stopCmpDrag);
+      cmpHandle.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setSplit(state.split - 4); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); setSplit(state.split + 4); }
+      });
+
+      document.querySelectorAll('[data-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cmpSlot = btn.dataset.slot;
+          document.querySelectorAll('[data-slot]').forEach((b) => {
+            const act = b.dataset.slot === state.cmpSlot;
+            b.classList.toggle('active', act);
+            b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          });
+          cmpChips.querySelectorAll('.cmp-chip').forEach((chip) => {
+            const c = CAMPAIGNS[Number(chip.dataset.idx)];
+            if (c) chip.setAttribute('aria-label', `Select ${c.title} for compare slot ${state.cmpSlot.toUpperCase()}`);
+          });
+        });
+      });
+
+      document.getElementById('compare-swap').addEventListener('click', () => {
+        const tmp = state.cmpA;
+        state.cmpA = state.cmpB;
+        state.cmpB = tmp;
+        renderCompare();
+      });
+
+      // ============================================================
+      // Polarity Toggle (Light Concrete <-> Dark Midnight Launch)
+      // ============================================================
+      function togglePolarity() {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        htmlEl.setAttribute('data-theme', state.theme);
+        polarityLabel.textContent = state.theme === 'light' ? 'Dark' : 'Light';
+        polarityBtn.setAttribute('aria-pressed', state.theme === 'dark' ? 'true' : 'false');
+      }
+      polarityBtn.addEventListener('click', togglePolarity);
+
+      // ============================================================
+      // Ratio Bracket Controls
+      // ============================================================
+      document.querySelectorAll('.ratio-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.ratio = btn.dataset.ratio;
+          document.querySelectorAll('.ratio-chip').forEach((b) => {
+            const act = b.dataset.ratio === state.ratio;
+            b.classList.toggle('active', act);
+            b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          });
+          updateFrameSize(true);
+        });
+      });
+
+      // Dock mode buttons
+      document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.modeBtn));
+      });
+
+      // Stage buttons
+      document.getElementById('btn-prev').addEventListener('click', () => goTo(state.index - 1));
+      document.getElementById('btn-next').addEventListener('click', () => goTo(state.index + 1));
+      document.getElementById('arrow-prev').addEventListener('click', () => goTo(state.index - 1));
+      document.getElementById('arrow-next').addEventListener('click', () => goTo(state.index + 1));
+      btnAuto.addEventListener('click', () => setAuto(!state.auto));
+
+      // Cursor parallax on Stage
+      window.addEventListener('pointermove', (e) => {
+        if (state.mode !== 'stage') return;
+        webgl.mouseTarget.x = (e.clientX / window.innerWidth) * 2 - 1;
+        webgl.mouseTarget.y = -((e.clientY / window.innerHeight) * 2 - 1);
+      }, { passive: true });
+
+      // Swipe gesture on Stage via GSAP Observer
+      if (typeof Observer !== 'undefined') {
+        Observer.create({
+          target: stageArena,
+          type: 'touch,pointer',
+          dragMinimum: 42,
+          tolerance: 18,
+          onLeft: () => { if (state.mode === 'stage') goTo(state.index + 1); },
+          onRight: () => { if (state.mode === 'stage') goTo(state.index - 1); }
+        });
+      }
+
+      // ============================================================
+      // Fullscreen Plate Viewer (from Wall inspect)
+      // ============================================================
+      function openViewer(idx) {
+        state.viewerIdx = (idx + CAMPAIGNS.length) % CAMPAIGNS.length;
+        const c = CAMPAIGNS[state.viewerIdx];
+        vImg.src = c.src;
+        vImg.alt = c.title;
+        vTitle.textContent = c.title;
+        vDesc.textContent = c.desc;
+        vMeta.innerHTML = `<span class="hue-dot" style="background:${c.hue};"></span><span>${c.num} / 15 &middot; ${c.via} &middot; ${c.w}×${c.h}</span>`;
+        vOpen.href = c.url;
+        viewer.classList.add('open');
+      }
+      function closeViewer() { viewer.classList.remove('open'); }
+      document.getElementById('v-prev').addEventListener('click', () => openViewer(state.viewerIdx - 1));
+      document.getElementById('v-next').addEventListener('click', () => openViewer(state.viewerIdx + 1));
+      document.getElementById('v-stage').addEventListener('click', () => {
+        closeViewer();
+        setMode('stage');
+        goTo(state.viewerIdx, true);
+      });
+      document.getElementById('v-close').addEventListener('click', closeViewer);
+      viewer.addEventListener('click', (e) => { if (e.target === viewer) closeViewer(); });
+
+      // ============================================================
+      // Info Modal
+      // ============================================================
+      document.getElementById('info-btn').addEventListener('click', () => infoModal.classList.add('open'));
+      document.getElementById('info-close').addEventListener('click', () => infoModal.classList.remove('open'));
+      infoModal.addEventListener('click', (e) => { if (e.target === infoModal) infoModal.classList.remove('open'); });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (infoModal.classList.contains('open')) infoModal.classList.remove('open');
+          else if (viewer.classList.contains('open')) closeViewer();
+          return;
+        }
+        if (infoModal.classList.contains('open')) return;
+        if (viewer.classList.contains('open')) {
+          if (e.key === 'ArrowLeft') openViewer(state.viewerIdx - 1);
+          if (e.key === 'ArrowRight') openViewer(state.viewerIdx + 1);
+          return;
+        }
+        if (e.target && (e.target.id === 'compare-handle' || e.target.tagName === 'INPUT')) return;
+        if (state.mode === 'stage') {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(state.index - 1); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(state.index + 1); }
+          else if (e.code === 'Space') { e.preventDefault(); setAuto(!state.auto); }
+        }
+      });
+
+      // Resize handling
+      let resizeRaf = 0;
+      window.addEventListener('resize', () => {
+        cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => {
+          if (state.mode === 'stage') {
+            updateFrameSize(false);
+            updateBgHeadline(CAMPAIGNS[state.index].title, false);
+          }
+        });
+      });
+
+      // ============================================================
+      // Boot
+      // ============================================================
+      buildProgressStrip();
+      buildWall();
+      buildCompareChips();
+      setSplit(50);
+      renderCompare();
+      initWebGL();
+      goTo(0, true);
+      // Sample initial dominant color for fallback DOM img too
+      fbFront.addEventListener('load', () => sampleDominantHue(fbFront, CAMPAIGNS[state.index]), { once: true });
+    })();
+  </script>
+</body>
+</html>
